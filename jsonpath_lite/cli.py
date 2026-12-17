@@ -8,7 +8,7 @@ from typing import Optional
 
 from .core import PathError, query, render_text
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -25,11 +25,30 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("-f", "--format", choices=["text", "json"], default="json")
     q.add_argument("--expect", type=int, default=None,
                    help="exit 1 if match count differs from N (CI assertion)")
+
+    d = sub.add_parser("diff", help="structural diff of two JSON files (v0.2)")
+    d.add_argument("a")
+    d.add_argument("b")
+    d.add_argument("--fail-on-change", action="store_true",
+                   help="exit 1 if any path added/removed/changed")
     return parser
 
 
 def main(argv: Optional[list] = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "diff":
+        from .diff import diff
+        try:
+            with open(args.a, encoding="utf-8") as f: a = json.load(f)
+            with open(args.b, encoding="utf-8") as f: b = json.load(f)
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        result = diff(a, b)
+        print(json.dumps(result, indent=2))
+        if args.fail_on_change and any(result.values()):
+            return 1
+        return 0
     try:
         if args.file == "-":
             data = json.load(sys.stdin)

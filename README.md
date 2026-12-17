@@ -39,3 +39,12 @@ jplite get data.json 'users[role=admin]' --expect 1
 | `[key=value]` | keep items whose `key` equals `value` |
 
 MIT licensed.
+
+## v0.2 — structural diff
+
+`jplite diff a.json b.json` reports added / removed / changed dotted paths, backed by
+`jsonpath_lite.diff.flatten` and `diff`. Use `--fail-on-change` as a snapshot gate:
+
+```bash
+jplite diff old.json new.json --fail-on-change
+```
